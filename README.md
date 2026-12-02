@@ -61,3 +61,7 @@ documents live in `specs/001-pixel-art-cleanup/`; project rules in `.specify/mem
 
 Font: Press Start 2P by CodeMan38 (SIL Open Font License, bundled in
 `src/renderer/assets/fonts/`). Preset palettes: see `src/core/palette/presets/LICENSES.md`.
+
+## License
+
+[MIT](LICENSE). Bundled third-party assets keep their own licenses (see Credits).
