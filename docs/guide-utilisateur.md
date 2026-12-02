@@ -41,6 +41,7 @@ En haut, `PIXFECT V1` et `NO IMAGE` : aucune image n'est chargée, les cœurs so
 | **OPEN** | Ouvre une image (PNG, JPEG ou WEBP). |
 | **PASTE** | Colle l'image du presse-papiers. Elle est nommée `pasted-1.png`, `pasted-2.png`… Si le presse-papiers ne contient pas d'image : message `EMPTY / NO IMAGE IN CLIPBOARD`. |
 | **SET** | Ouvre plusieurs images d'un coup pour les traiter comme un **lot** (voir §6). Avec un seul fichier choisi, cela revient à OPEN. |
+| **ABOUT** (coin en bas à droite) | Affiche la version de l'application et son auteur. Se ferme avec **OK** ou `Échap`. |
 
 Pendant le chargement, le message `LOADING...` clignote.
 
@@ -75,8 +76,9 @@ le résultat. Chaque modification de réglage relance le calcul en moins d'une s
 | `64×64` | Résolution du résultat, en pixels logiques. |
 | `16 COLORS` | Nombre de couleurs dans le résultat. |
 | nom du fichier + taille | Fichier d'origine et ses dimensions. `PROCESSING...` clignote pendant un calcul. |
-| **CLOSE** (à droite du nom du fichier) | Ferme l'image et revient à l'écran titre. |
-| **Cœurs** (5) | **Confiance dans la grille détectée.** 5 cœurs pleins : grille très sûre. 2 cœurs ou moins : le message clignotant `LOW CONFIDENCE - ADJUST GRID` invite à régler la grille à la main (§4.1). C'est normal sur une photo ou une image qui n'est pas du pixel art. |
+| **RELOAD** (à droite du nom du fichier) | Relit l'image depuis le disque, par exemple après l'avoir retouchée dans un autre logiciel. Les réglages sont conservés. Présent seulement pour une image ouverte ou déposée depuis un fichier (pas pour une image collée ni pour un lot). |
+| **CLOSE** | Ferme l'image et revient à l'écran titre. |
+| **Cœurs** (5) | **Confiance dans la grille détectée.** 5 cœurs pleins : grille très sûre. 2 cœurs ou moins : le message clignotant `LOW CONFIDENCE - ADJUST GRID` invite à régler la grille à la main (§4.1). Le bouton **?** à côté en donne les raisons : contraste faible aux bords des cases, découpe qui ne suit pas les changements de couleur, image qui ressemble à une photo, ou trop de couleurs pour se fier à une grille 1×1, avec les valeurs mesurées et quoi essayer. C'est normal sur une photo ou une image qui n'est pas du pixel art. |
 
 ### 3.2 Panneaux ORIGINAL et RESULT
 
@@ -91,8 +93,8 @@ le résultat. Chaque modification de réglage relance le calcul en moins d'une s
 
 | Option | Effet |
 |--------|-------|
-| **ZOOM ◀ FIT ▶** | `FIT` ajuste l'image à la taille du panneau. Sinon, zoom entier de `1X` à `32X`, pour que les pixels restent nets. Le même zoom s'applique aux deux panneaux. |
-| **GRID: OFF / ON** | Superpose sur l'ORIGINAL la grille utilisée pour découper les pixels. Pratique pour vérifier que les lignes tombent bien entre les « gros pixels ». |
+| **ZOOM ◀ FIT ▶** | `FIT` agrandit l'image pour remplir le panneau. Sinon, zoom entier de `1X` à `32X`, pour que tous les pixels aient exactement la même taille. Le même zoom s'applique aux deux panneaux. |
+| **GRID: OFF / ON** | Superpose la grille sur les deux panneaux : sur l'ORIGINAL, la grille utilisée pour découper les pixels (pour vérifier que les lignes tombent bien entre les « gros pixels ») ; sur le RESULT, une case par pixel logique. |
 | **COMPARE: SIDE** | Les deux panneaux côte à côte. |
 | **COMPARE: FLIP** | Un seul grand panneau. Le bouton **SHOWING RESULT / SHOWING ORIGINAL** bascule entre les deux images au même endroit, pour repérer les différences. |
 | **COMPARE: DIFF** | Un seul panneau **DIFF** qui montre ce que Pixfect a changé. L'original apparaît en gris atténué ; chaque pixel dont la couleur a changé est surligné en **rouge**, d'autant plus vif que l'écart est grand (un fond retiré compte comme un changement). Le titre indique la part de pixels modifiés, par exemple `8.5% CHANGED`. Les écarts imperceptibles (bruit de compression) sont ignorés. **GRID: ON** fonctionne aussi dans cette vue. |
@@ -210,6 +212,7 @@ animation, les variantes d'un personnage, un tileset découpé…
 | `SKIPPED` | Certains fichiers du lot ont été ignorés. |
 | `EMPTY` | Le presse-papiers ne contient pas d'image. |
 | `BAD PALETTE` | Le fichier de palette est invalide. La raison est affichée, par exemple la ligne fautive. |
+| `LOW CONFIDENCE` | Ouverte par le bouton **?** : pourquoi la confiance dans la grille est faible (voir §3.1). |
 | `GAME OVER` | Erreur inattendue (écriture impossible, etc.). Le message en donne la cause. |
 
 Toutes les boîtes se ferment avec **OK**.
@@ -238,3 +241,5 @@ enregistré un fichier.
   correspondante.
 - **Pour publier ou partager** : exportez en x4 ou x8, car les images de pixel art en 1X sont
   minuscules.
+- **Vous avez retouché l'image dans un autre logiciel** : appuyez sur **RELOAD** pour traiter
+  la nouvelle version avec les mêmes réglages.
