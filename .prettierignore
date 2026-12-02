@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+build/
+coverage/
+package-lock.json
+tests/fixtures/
+playwright-report/
+test-results/
+.specify/
+.claude/
+specs/
+*.md

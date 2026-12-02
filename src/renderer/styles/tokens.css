@@ -1,0 +1,34 @@
+/* Design tokens for the retro arcade CRT theme (contracts/ui-design.md). */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../assets/fonts/PressStart2P.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --bezel: #4b4e9a;
+  --bezel-light: #6366b8;
+  --bezel-shadow: #34366f;
+  --screen: #3a2340;
+  --screen-deep: #2b1830;
+  --screen-grid: #4e3557;
+  --accent: #ff9f1c;
+  --accent-deep: #f26b0f;
+  --accent-shadow: #8a3a08;
+  --text: #f3e6c8;
+  --text-dim: #b8a7b8;
+  --danger: #ff5a5f;
+  /* Elliptical screen corners (x / y) that make the tube read as bulged. */
+  --radius-screen-x: 64px;
+  --radius-screen-y: 80px;
+  --crt-glow: rgba(255, 236, 214, 0.09);
+  --crt-vignette: rgba(6, 0, 10, 0.8);
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace;
+  --step: 8px;
+  /* Transparency checkerboard behind images. */
+  --checker-light: #ffffff;
+  --checker-dark: #e6e6e6;
+  --checker-size: 8px;
+}
