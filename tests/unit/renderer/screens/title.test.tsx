@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { TitleScreen } from '../../../../src/renderer/screens/TitleScreen';
 import { PixelCanvas, fitScale } from '../../../../src/renderer/components/PixelCanvas';
 import { createImage } from '../../../../src/core/image';
+import pkg from '../../../../package.json';
 
 describe('TitleScreen', () => {
   it('mirrors the arcade start screen', () => {
@@ -33,6 +34,22 @@ describe('TitleScreen', () => {
     render(<TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} busy />);
     expect(screen.getByText('LOADING...')).toBeInTheDocument();
     expect(screen.getByTestId('menu-open')).toBeDisabled();
+  });
+
+  it('opens the ABOUT box with the package version and closes it with OK or Escape', () => {
+    render(<TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} busy={false} />);
+    expect(screen.queryByTestId('about')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('menu-about'));
+    expect(screen.getByTestId('about')).toHaveTextContent('PIXEL ART CLEANUP');
+    expect(screen.getByTestId('about-version')).toHaveTextContent(`V${pkg.version}`);
+    expect(screen.getByTestId('about')).toHaveTextContent('BY ANSICODE');
+    expect(screen.getByTestId('about-ok')).toHaveFocus();
+    fireEvent.click(screen.getByTestId('about-ok'));
+    expect(screen.queryByTestId('about')).not.toBeInTheDocument();
+    expect(screen.getByTestId('menu-about')).toHaveFocus();
+    fireEvent.click(screen.getByTestId('menu-about'));
+    fireEvent.keyDown(screen.getByTestId('about'), { key: 'Escape' });
+    expect(screen.queryByTestId('about')).not.toBeInTheDocument();
   });
 });
 

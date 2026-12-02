@@ -1,8 +1,9 @@
 /** Empty state mirroring the reference arcade screen: big title, prompt, and OPEN◀ PASTE SET. */
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hearts } from '../components/Hearts';
 import { MenuItem } from '../components/MenuItem';
 import { MenuRow } from '../components/MenuRow';
+import { About } from './About';
 
 interface Props {
   onOpen: () => void;
@@ -13,6 +14,11 @@ interface Props {
 
 export function TitleScreen({ onOpen, onPaste, onOpenSet, busy }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const closeAbout = useCallback(() => {
+    setAboutOpen(false);
+    ref.current?.querySelector<HTMLElement>('[data-testid="menu-about"]')?.focus();
+  }, []);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[data-menu-item]:not(:disabled)')?.focus();
   }, [busy]);
@@ -35,6 +41,10 @@ export function TitleScreen({ onOpen, onPaste, onOpenSet, busy }: Props) {
         <MenuItem label="PASTE" large onActivate={onPaste} disabled={busy} testId="menu-paste" />
         <MenuItem label="SET" large onActivate={onOpenSet} disabled={busy} testId="menu-set" />
       </MenuRow>
+      <div className="title-screen__corner">
+        <MenuItem label="ABOUT" onActivate={() => setAboutOpen(true)} testId="menu-about" />
+      </div>
+      {aboutOpen ? <About onClose={closeAbout} /> : null}
     </div>
   );
 }
