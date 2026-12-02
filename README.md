@@ -30,7 +30,31 @@ with a clean palette, at native resolution.
 - **Keyboard first** — every control is an arcade menu item: arrows move the `◀` cursor,
   Enter selects, Left/Right change values.
 
-## Install and run
+## Installation
+
+Download the installer for your system from the
+[latest release](https://github.com/hansipie/pixfect/releases/latest).
+
+| System | File | How to install |
+|--------|------|----------------|
+| Windows (x64) | `Pixfect.Setup.<version>.exe` | Run the installer. |
+| macOS, Apple Silicon (M1 and later) | `Pixfect-<version>-arm64.dmg` | Open the `.dmg` and drag Pixfect into Applications. |
+| macOS, Intel | `Pixfect-<version>.dmg` | Same as above. |
+| Linux, any distribution | `Pixfect-<version>.AppImage` | `chmod +x Pixfect-*.AppImage`, then run it. No installation needed. |
+| Debian, Ubuntu and derivatives | `pixfect_<version>_amd64.deb` | `sudo apt install ./pixfect_*_amd64.deb` |
+
+The Windows and macOS builds are not code-signed yet, so the system warns on first launch:
+
+- **Windows** — SmartScreen shows "Windows protected your PC": click **More info**, then
+  **Run anyway**.
+- **macOS** — Gatekeeper says the app "is damaged" or "cannot be verified". After moving it to
+  Applications, run once in a terminal:
+
+  ```bash
+  xattr -cr /Applications/Pixfect.app
+  ```
+
+## Build from source
 
 Requirements: Node.js 22+ and npm 10+.
 
