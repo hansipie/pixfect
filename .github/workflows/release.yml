@@ -1,0 +1,52 @@
+name: Release
+# Builds the installers on each OS and attaches them to the GitHub release of the tag.
+# Runs on tag push (v*), or manually for an existing tag (Actions › Release › Run workflow).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach to its release (e.g. v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            args: --linux
+            files: dist/*.AppImage dist/*.deb
+          - os: windows-latest
+            args: --win --x64
+            files: dist/*.exe
+          - os: macos-latest
+            args: --mac --x64 --arm64
+            files: dist/*.dmg
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      # No signing certificates yet: build unsigned installers.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -- ${{ matrix.args }} --publish never
+      - name: Create the release if needed
+        shell: bash
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag || gh release view "$TAG" >/dev/null
+      - name: Attach installers
+        shell: bash
+        run: gh release upload "$TAG" ${{ matrix.files }} --clobber
