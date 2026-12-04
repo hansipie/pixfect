@@ -5,7 +5,7 @@
   "description": "Get pixel-perfect pixel art from imperfect, messy, or inconsistent AI-generated pixel art.",
   "main": "./out/main/index.js",
   "private": true,
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

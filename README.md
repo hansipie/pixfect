@@ -308,4 +308,4 @@ Font: Press Start 2P by CodeMan38 (SIL Open Font License, bundled in
 
 ## License
 
-[MIT](LICENSE). Bundled third-party assets keep their own licenses (see Credits).
+[GNU GPL v3.0](LICENSE). Bundled third-party assets keep their own licenses (see Credits).
