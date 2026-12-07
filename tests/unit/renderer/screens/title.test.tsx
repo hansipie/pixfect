@@ -7,7 +7,15 @@ import pkg from '../../../../package.json';
 
 describe('TitleScreen', () => {
   it('mirrors the arcade start screen', () => {
-    render(<TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} busy={false} />);
+    render(
+      <TitleScreen
+        onOpen={vi.fn()}
+        onPaste={vi.fn()}
+        onOpenSet={vi.fn()}
+        onScan={vi.fn()}
+        busy={false}
+      />,
+    );
     expect(screen.getByRole('heading', { name: 'PIXFECT' })).toBeInTheDocument();
     expect(screen.getByText('DROP AN IMAGE TO START')).toBeInTheDocument();
     expect(screen.getByTestId('menu-open')).toHaveFocus();
@@ -21,23 +29,44 @@ describe('TitleScreen', () => {
     const onOpen = vi.fn();
     const onPaste = vi.fn();
     const onOpenSet = vi.fn();
-    render(<TitleScreen onOpen={onOpen} onPaste={onPaste} onOpenSet={onOpenSet} busy={false} />);
+    const onScan = vi.fn();
+    render(
+      <TitleScreen
+        onOpen={onOpen}
+        onPaste={onPaste}
+        onOpenSet={onOpenSet}
+        onScan={onScan}
+        busy={false}
+      />,
+    );
     fireEvent.click(screen.getByTestId('menu-open'));
     fireEvent.click(screen.getByTestId('menu-paste'));
     fireEvent.click(screen.getByTestId('menu-set'));
+    fireEvent.click(screen.getByTestId('menu-scan'));
     expect(onOpen).toHaveBeenCalled();
     expect(onPaste).toHaveBeenCalled();
     expect(onOpenSet).toHaveBeenCalled();
+    expect(onScan).toHaveBeenCalled();
   });
 
   it('shows a loading state', () => {
-    render(<TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} busy />);
+    render(
+      <TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} onScan={vi.fn()} busy />,
+    );
     expect(screen.getByText('LOADING...')).toBeInTheDocument();
     expect(screen.getByTestId('menu-open')).toBeDisabled();
   });
 
   it('opens the ABOUT box with the package version and closes it with OK or Escape', () => {
-    render(<TitleScreen onOpen={vi.fn()} onPaste={vi.fn()} onOpenSet={vi.fn()} busy={false} />);
+    render(
+      <TitleScreen
+        onOpen={vi.fn()}
+        onPaste={vi.fn()}
+        onOpenSet={vi.fn()}
+        onScan={vi.fn()}
+        busy={false}
+      />,
+    );
     expect(screen.queryByTestId('about')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('menu-about'));
     expect(screen.getByTestId('about')).toHaveTextContent('PIXEL ART CLEANUP');

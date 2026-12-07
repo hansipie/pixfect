@@ -68,7 +68,7 @@ describe('App (US3 flow)', () => {
   it('opens a set, processes it as one job and exports all members', async () => {
     const bridge = fakeBridge({
       openImages: vi.fn(async () => [
-        { fileName: 'one.png', bytes: PNG_BYTES },
+        { fileName: 'one.png', bytes: PNG_BYTES, reloadToken: 'img-1' },
         { fileName: 'two.png', bytes: PNG_BYTES },
         { fileName: 'three.png', bytes: PNG_BYTES },
       ]),
@@ -87,7 +87,7 @@ describe('App (US3 flow)', () => {
     );
     expect(screen.getByTestId('workspace')).toHaveAttribute('data-file', 'two.png');
     fireEvent.click(screen.getByTestId('export-all'));
-    await waitFor(() => expect(bridge.saveMany).toHaveBeenCalled());
+    await waitFor(() => expect(bridge.saveMany).toHaveBeenCalledWith(expect.any(Array), 'img-1'));
     const files = (bridge.saveMany as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Array<{
       name: string;
     }>;

@@ -3,6 +3,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain } from 'electron';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { createHandlers, type Handlers } from './ipc';
+import { listImages } from './listImages';
 import { createMainWindow, installSecurityPolicies } from './window';
 import { CHANNEL_PREFIX, IpcError, type IpcResult } from '../shared/bridge';
 
@@ -67,6 +68,7 @@ app.whenReady().then(() => {
         () => true,
         () => false,
       ),
+    listImages,
     async readClipboardPng() {
       for (const item of await clipboard.read()) {
         if (item.types.includes('image/png')) {

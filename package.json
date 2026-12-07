@@ -1,7 +1,7 @@
 {
   "name": "pixfect",
   "productName": "Pixfect",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Get pixel-perfect pixel art from imperfect, messy, or inconsistent AI-generated pixel art.",
   "main": "./out/main/index.js",
   "private": true,
@@ -22,6 +22,7 @@
     "fixtures": "tsx scripts/make-fixtures.ts",
     "bench": "PIXFECT_BENCH=1 vitest run",
     "dist": "npm run build && electron-builder",
+    "scan": "tsx src/cli/scan.ts",
     "samples": "tsx scripts/make-samples.ts",
     "test:visual:update": "npm run build && PIXFECT_UPDATE_SNAPSHOTS=1 playwright test tests/e2e/visual.spec.ts"
   },

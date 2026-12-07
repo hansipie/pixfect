@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-07
+
+### Added
+
+- SCAN DIR on the title screen: lists the images to repair in a folder and its subfolders, with the
+  reason (mixed colors, uneven pixels, semi-transparency). Select one to open it; CLOSE returns to
+  the list. STOP ends a long scan early. No file is modified.
+- `npm run scan -- <directory>` lists the PNG and JPEG images of a directory tree that should be
+  repaired, with the reason.
+
+### Changed
+
+- Export, EXPORT ALL and SAVE PALETTE windows open in the folder of the opened image instead of the
+  last folder used (still used for pasted images).
+- The title screen menu is vertical, in the order OPEN, SCAN DIR, SET, PASTE; Up/Down move through
+  it.
+
 ## [1.0.0] - 2026-11-25
 
 ### Added

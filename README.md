@@ -20,6 +20,8 @@ The [user guide](#user-guide) below explains every screen and option
 - **One-click cleanup** — detects the hidden pixel grid (non-integer and drifting sizes too),
   rebuilds one color per cell (the dominant color, never a blended average), merges noisy
   shades into a palette and removes stray pixels. Confidence is shown as hearts.
+- **Folder scan** — SCAN DIR finds the images that need repair in a folder and its subfolders, says
+  why, and opens the one you select.
 - **Exports** — native resolution PNG, or any integer upscale (×1–×32) with perfectly sharp blocks.
 - **Tuning** — manual grid size and offset with a grid overlay, color count, preset palettes
   (PICO-8, DB16, DB32, ENDESGA 32, Game Boy, 1-bit), palette import/export (`.hex`, `.gpl`,
@@ -88,11 +90,28 @@ At the top, `PIXFECT V1` and `NO IMAGE`: no image is loaded, the hearts are empt
 | Option | Effect |
 |--------|--------|
 | **OPEN** | Opens an image (PNG, JPEG or WEBP). |
-| **PASTE** | Pastes the image from the clipboard. It is named `pasted-1.png`, `pasted-2.png`… If the clipboard holds no image: `EMPTY / NO IMAGE IN CLIPBOARD`. |
+| **SCAN DIR** | Asks for a folder and lists the images that should be repaired, subfolders included (see below). |
 | **SET** | Opens several images at once to process them as a **set** (see §6). With a single file chosen, it works like OPEN. |
+| **PASTE** | Pastes the image from the clipboard. It is named `pasted-1.png`, `pasted-2.png`… If the clipboard holds no image: `EMPTY / NO IMAGE IN CLIPBOARD`. |
 | **ABOUT** (bottom-right corner) | Shows the app version and author. Close it with **OK** or `Esc`. |
 
 `LOADING...` blinks while loading.
+
+#### SCAN DIR: find the images to repair
+
+Choose a folder: Pixfect checks every image in it and in its subfolders (except hidden ones and
+`node_modules`), without modifying any file. The window lists the images to repair, with the reason:
+
+| Reason | Meaning |
+|--------|---------|
+| `MIXED COLORS` | Several colors inside one logical pixel (blur, noise, compression). |
+| `UNEVEN PIXELS` | Logical pixels of different sizes. |
+| `SEMI-TRANSPARENT` | Partly transparent pixels. |
+
+- Select an image to open it. **CLOSE** in the workspace then returns to the list.
+- **STOP** ends a long scan early: the images already found can be opened.
+- Below the list, `UNCERTAIN` counts images without a reliable pixel grid (photos, illustrations,
+  very damaged pixel art) and `UNREADABLE` those Pixfect cannot open.
 
 #### Accepted files
 
@@ -123,7 +142,7 @@ setting change reprocesses the image in under a second.
 | `16 COLORS` | Number of colors in the result. |
 | file name + size | Original file and its dimensions. `PROCESSING...` blinks while processing. |
 | **RELOAD** (right of the file name) | Reads the image again from disk, for example after editing it in another app. Settings are kept. Only shown for an image opened or dropped from a file (not for pasted images or sets). |
-| **CLOSE** | Closes the image and returns to the title screen. |
+| **CLOSE** | Closes the image and returns to the title screen, or to the SCAN DIR list if there is one. |
 | **Hearts** (5) | **Confidence in the detected grid.** 5 full hearts: very reliable grid. 2 hearts or fewer: the blinking `LOW CONFIDENCE - ADJUST GRID` message suggests adjusting the grid by hand (§4.1). The **?** button next to it explains why: weak contrast at cell edges, cuts that do not match color changes, image that looks like a photo, or too many colors to trust a 1×1 grid, with the measured values and what to try. Low confidence is expected on a photo or an image that is not pixel art. |
 
 #### 3.2 ORIGINAL and RESULT panes
@@ -216,6 +235,7 @@ semi-transparent.
 | **SCALE ◀ 8X ▶** | Upscale factor of the scaled export, from `1X` to `32X`. Pixfect remembers the last value used above 1X. |
 | **EXPORT X8** | Saves the result upscaled without blur: each pixel becomes an 8 × 8 block of the same color. File `<image>-pixfect-x8.png`. |
 
+The save window opens in the folder of the opened image (for a pasted image: the last folder used).
 After saving, the `SAVED` box shows the file path. Exports are always PNG, with transparency if
 a background was removed.
 
@@ -233,7 +253,8 @@ character, a sliced tileset…
    - **one shared palette**, computed over the whole set or chosen among the preset or imported
      palettes.
 4. Two buttons are added to the export row:
-   - **EXPORT ALL**: choose a folder, every image is saved there at 1X;
+   - **EXPORT ALL**: choose a folder (the one of the first image is suggested), every image is saved
+     there at 1X;
    - **EXPORT ALL X8**: same, at the SCALE factor.
 
    They stay greyed out until the whole set is processed. The `SAVED` box shows the number of
@@ -258,9 +279,9 @@ Every box closes with **OK**.
 
 Pixfect works **fully offline**: no image or data ever leaves your computer. Images stay in
 memory and are never saved without an action from you. Only two settings are remembered between
-sessions: the last export factor used and the **last folder opened**. The Open, Import palette,
-Save and Export all windows open directly in the last folder where you opened, dropped or saved a
-file.
+sessions: the last export factor used and the **last folder opened**. The Open, Scan dir and
+Import palette windows open directly in the last folder where you opened, dropped or saved a file.
+The Save and Export all windows open in the folder of the opened image.
 
 ### 9. Quick tips
 
@@ -271,6 +292,7 @@ file.
   remain enclosed in the sprite, use **PICK** instead.
 - **For a specific platform** (PICO-8, Game Boy): choose the matching preset palette.
 - **To publish or share**: export at x4 or x8, since 1X pixel art images are tiny.
+- **Many images to sort**: use **SCAN DIR** to list only those that need repair.
 - **You edited the image in another app**: press **RELOAD** to process the new version with the
   same settings.
 
@@ -285,11 +307,27 @@ npm run dev              # start the app with hot reload
 npm run dist             # build installers for the current OS into dist/
 ```
 
+## Scan a directory from the command line
+
+The SCAN DIR list is also available as text, from a source checkout:
+
+```bash
+npm run scan -- ~/my-sprites
+npm run --silent scan -- ~/my-sprites > to-repair.txt   # only the list, one file per line
+```
+
+Subdirectories are included (except hidden ones and `node_modules`) and no file is modified. An
+image is listed when its logical pixels contain several colors, have different sizes, or are
+semi-transparent. Two other groups are shown separately: **uncertain** images, where no reliable
+pixel grid was found (photos, illustrations, very damaged pixel art), and **unreadable** ones.
+WebP and GIF files are not analyzed; they appear as unreadable.
+
 ## Development
 
 | Command | Purpose |
 |---------|---------|
 | `npm run check` | Format check + lint + typecheck + unit/integration tests + coverage (CI gate) |
+| `npm run scan -- <directory>` | List the images to repair in a directory (see above) |
 | `npm run fixtures` | Generate the degraded benchmark set into `tests/fixtures/generated` |
 | `npm run bench` | Grid-detection accuracy and pixel-match benchmark (SC-001/SC-002) |
 | `npm run samples` | Regenerate the sample inputs in `tests/fixtures/samples` |
@@ -298,8 +336,9 @@ npm run dist             # build installers for the current OS into dist/
 | `PIXFECT_PACKAGED=1 npx playwright test tests/e2e/packaged.spec.ts` | Smoke-test `dist/linux-unpacked` |
 
 Architecture: `src/core` is a framework-free processing library (see `src/core/README.md`),
-`src/main` and `src/preload` are the Electron shell, `src/renderer` is the React UI. Design
-documents live in `specs/001-pixel-art-cleanup/`; project rules in `.specify/memory/constitution.md`.
+`src/cli` holds the command line scan, `src/main` and `src/preload` are the Electron shell,
+`src/renderer` is the React UI. Design documents live in `specs/001-pixel-art-cleanup/`; project
+rules in `.specify/memory/constitution.md`.
 
 ## Credits
 

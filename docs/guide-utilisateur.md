@@ -39,11 +39,29 @@ En haut, `PIXFECT V1` et `NO IMAGE` : aucune image n'est chargée, les cœurs so
 | Option | Effet |
 |--------|-------|
 | **OPEN** | Ouvre une image (PNG, JPEG ou WEBP). |
-| **PASTE** | Colle l'image du presse-papiers. Elle est nommée `pasted-1.png`, `pasted-2.png`… Si le presse-papiers ne contient pas d'image : message `EMPTY / NO IMAGE IN CLIPBOARD`. |
+| **SCAN DIR** | Demande un dossier et liste les images à réparer, sous-dossiers compris (voir ci-dessous). |
 | **SET** | Ouvre plusieurs images d'un coup pour les traiter comme un **lot** (voir §6). Avec un seul fichier choisi, cela revient à OPEN. |
+| **PASTE** | Colle l'image du presse-papiers. Elle est nommée `pasted-1.png`, `pasted-2.png`… Si le presse-papiers ne contient pas d'image : message `EMPTY / NO IMAGE IN CLIPBOARD`. |
 | **ABOUT** (coin en bas à droite) | Affiche la version de l'application et son auteur. Se ferme avec **OK** ou `Échap`. |
 
 Pendant le chargement, le message `LOADING...` clignote.
+
+### SCAN DIR : trouver les images à réparer
+
+Choisissez un dossier : Pixfect vérifie toutes les images qu'il contient, sous-dossiers compris
+(sauf les dossiers cachés et `node_modules`), sans modifier aucun fichier. La fenêtre liste les
+images à réparer, avec la raison :
+
+| Raison | Signification |
+|--------|---------------|
+| `MIXED COLORS` | Plusieurs couleurs dans un même pixel logique (flou, bruit, compression). |
+| `UNEVEN PIXELS` | Pixels logiques de tailles différentes. |
+| `SEMI-TRANSPARENT` | Pixels en partie transparents. |
+
+- Sélectionnez une image pour l'ouvrir. **CLOSE** dans l'espace de travail ramène ensuite à la liste.
+- **STOP** arrête un scan trop long : les images déjà trouvées peuvent être ouvertes.
+- Sous la liste, `UNCERTAIN` compte les images sans grille de pixels fiable (photos, illustrations,
+  pixel art très abîmé) et `UNREADABLE` celles que Pixfect ne peut pas ouvrir.
 
 ### Fichiers acceptés
 
@@ -77,7 +95,7 @@ le résultat. Chaque modification de réglage relance le calcul en moins d'une s
 | `16 COLORS` | Nombre de couleurs dans le résultat. |
 | nom du fichier + taille | Fichier d'origine et ses dimensions. `PROCESSING...` clignote pendant un calcul. |
 | **RELOAD** (à droite du nom du fichier) | Relit l'image depuis le disque, par exemple après l'avoir retouchée dans un autre logiciel. Les réglages sont conservés. Présent seulement pour une image ouverte ou déposée depuis un fichier (pas pour une image collée ni pour un lot). |
-| **CLOSE** | Ferme l'image et revient à l'écran titre. |
+| **CLOSE** | Ferme l'image et revient à l'écran titre, ou à la liste de SCAN DIR s'il y en a une. |
 | **Cœurs** (5) | **Confiance dans la grille détectée.** 5 cœurs pleins : grille très sûre. 2 cœurs ou moins : le message clignotant `LOW CONFIDENCE - ADJUST GRID` invite à régler la grille à la main (§4.1). Le bouton **?** à côté en donne les raisons : contraste faible aux bords des cases, découpe qui ne suit pas les changements de couleur, image qui ressemble à une photo, ou trop de couleurs pour se fier à une grille 1×1, avec les valeurs mesurées et quoi essayer. C'est normal sur une photo ou une image qui n'est pas du pixel art. |
 
 ### 3.2 Panneaux ORIGINAL et RESULT
@@ -175,7 +193,8 @@ transparent, jamais semi-transparent.
 | **SCALE ◀ 8X ▶** | Facteur d'agrandissement de l'export agrandi, de `1X` à `32X`. Pixfect retient la dernière valeur utilisée au-delà de 1X. |
 | **EXPORT X8** | Enregistre le résultat agrandi sans flou : chaque pixel devient un bloc de 8 × 8 pixels de la même couleur. Fichier `<image>-pixfect-x8.png`. |
 
-Après l'enregistrement, la boîte `SAVED` indique le chemin du fichier. Les exports sont
+La fenêtre d'enregistrement s'ouvre dans le dossier de l'image ouverte (pour une image collée : le
+dernier dossier utilisé). Après l'enregistrement, la boîte `SAVED` indique le chemin du fichier. Les exports sont
 toujours en PNG, avec la transparence si un fond a été retiré.
 
 ---
@@ -194,7 +213,7 @@ animation, les variantes d'un personnage, un tileset découpé…
    - **une seule palette commune**, calculée sur l'ensemble du lot ou choisie parmi les
      palettes prédéfinies ou importées.
 4. Deux boutons s'ajoutent à la ligne d'export :
-   - **EXPORT ALL** : choisissez un dossier, toutes les images y sont enregistrées en 1X ;
+   - **EXPORT ALL** : choisissez un dossier (celui de la première image est proposé), toutes les images y sont enregistrées en 1X ;
    - **EXPORT ALL X8** : idem, au facteur SCALE.
 
    Ils restent grisés tant que tout le lot n'est pas calculé. La boîte `SAVED` indique le
@@ -224,14 +243,15 @@ Toutes les boîtes se ferment avec **OK**.
 Pixfect fonctionne **entièrement hors ligne** : aucune image ni aucune donnée ne quitte votre
 ordinateur. Les images restent en mémoire et ne sont jamais enregistrées sans action de votre
 part. Seuls deux réglages sont mémorisés entre deux sessions : le dernier facteur d'export utilisé et
-le **dernier dossier ouvert**. Les fenêtres Ouvrir, Importer une palette, Enregistrer et
-Exporter tout s'ouvrent directement dans le dernier dossier où vous avez ouvert, déposé ou
-enregistré un fichier.
+le **dernier dossier ouvert**. Les fenêtres Ouvrir, Scan dir et Importer une palette
+s'ouvrent directement dans le dernier dossier où vous avez ouvert, déposé ou enregistré un fichier.
+Les fenêtres Enregistrer et Exporter tout s'ouvrent dans le dossier de l'image ouverte.
 
 ---
 
 ## 9. Conseils rapides
 
+- **Beaucoup d'images à trier** : utilisez **SCAN DIR** pour ne lister que celles à réparer.
 - **Le résultat a des pixels doublés ou des lignes en escalier** : activez `GRID: ON` puis
   ajustez **CELL**, puis **OFFSET**.
 - **Trop de nuances presque identiques** : baissez **COLORS** (8 à 16 suffisent souvent).

@@ -10,12 +10,14 @@ import {
 } from 'react';
 import { CrtFrame } from '../components/CrtFrame';
 import { Dialog, type DialogChoice } from '../screens/Dialog';
+import { ScanResults } from '../screens/ScanResults';
 import { TitleScreen } from '../screens/TitleScreen';
 import { Workspace } from '../screens/Workspace';
 import { SettingsPanel } from '../screens/SettingsPanel';
 import { GridOverlay } from '../components/GridOverlay';
 import { EditablePalette } from '../components/PaletteSwatches';
 import { useDebounced } from './settingsState';
+import { useFolderScan, type RepairItem } from './useFolderScan';
 import { SetStrip } from '../components/SetStrip';
 import { MenuItem } from '../components/MenuItem';
 import { initialSetState, setReducer } from './setState';
@@ -89,7 +91,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
   const pasteCount = useRef(0);
   /** Ids currently loaded in the worker, so replacing an image or set frees them. */
   const loadedIds = useRef(new Set<string>());
-  /** Reload handle (from main) of each loaded image read from disk, by image id. */
+  /** Handle (from main) of each loaded image read from disk, by image id: RELOAD, export folder. */
   const reloadTokens = useRef(new Map<string, string>());
   const openSetRef = useRef<() => Promise<void>>(async () => undefined);
   const activeIdRef = useRef<string | null>(null);
@@ -128,6 +130,14 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
     } else dispatch({ type: 'load-fail', title: 'GAME OVER', message: errorMessage(err) });
   }, []);
 
+  const {
+    scan,
+    start: startScan,
+    stop: stopScan,
+    close: closeScan,
+  } = useFolderScan({ bridge, worker, codec, onError: showError });
+  const [lastScanned, setLastScanned] = useState<string | null>(null);
+
   const unloadAll = useCallback(() => {
     for (const id of loadedIds.current) worker.unload(id);
     loadedIds.current.clear();
@@ -147,6 +157,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
 
   const load = useCallback(
     async (payload: FilePayload) => {
+      stopScan(); // e.g. an image dropped during a scan: the worker is needed for it
       dispatch({ type: 'load-start' });
       try {
         const loaded = await loadImageFile(payload, codec);
@@ -156,7 +167,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         showError(err);
       }
     },
-    [codec, showError, adoptSingle],
+    [codec, showError, adoptSingle, stopScan],
   );
 
   const openSet = useCallback(async () => {
@@ -171,9 +182,12 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
       dispatch({ type: 'load-start' });
       const members: SourceImage[] = [];
       const skipped: string[] = [];
+      const tokens = new Map<string, string>();
       for (const f of files) {
         try {
-          members.push(await loadImageFile(f, codec));
+          const member = await loadImageFile(f, codec);
+          members.push(member);
+          if (f.reloadToken) tokens.set(member.id, f.reloadToken);
         } catch {
           skipped.push(f.fileName.toUpperCase());
         }
@@ -197,6 +211,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         setDispatch({ type: 'set-loaded', members });
         dispatch({ type: 'load-ok', source: lead });
       }
+      for (const [id, token] of tokens) reloadTokens.current.set(id, token);
       if (skipped.length > 0) {
         dispatch({
           type: 'show-dialog',
@@ -222,6 +237,19 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
       showError(err);
     }
   }, [bridge, load, showError]);
+
+  /** The scan is kept while the image is open, so that CLOSE returns to the list. */
+  const openScanned = useCallback(
+    async (item: RepairItem) => {
+      setLastScanned(item.token);
+      try {
+        await load(await bridge.reloadFile(item.token));
+      } catch (err) {
+        showError(err);
+      }
+    },
+    [bridge, load, showError],
+  );
 
   const paste = useCallback(async () => {
     try {
@@ -332,7 +360,10 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
             };
           }),
         );
-        const saved = await bridge.saveMany(files);
+        const saved = await bridge.saveMany(
+          files,
+          reloadTokens.current.get(set.members[0]?.id ?? ''),
+        );
         if (saved)
           dispatch({
             type: 'show-dialog',
@@ -384,6 +415,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
           suggestedName: `${stripExtension(source.fileName)}-palette.${format}`,
           filters: format,
           bytes,
+          nextTo: reloadTokens.current.get(source.id),
         });
         if (saved) dispatch({ type: 'show-dialog', dialog: { title: 'SAVED', message: saved } });
       } catch (err) {
@@ -426,6 +458,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
           suggestedName: exportFileName(source.fileName, scale),
           filters: 'png',
           bytes,
+          nextTo: reloadTokens.current.get(source.id),
         });
         if (scale > 1) void bridge.setPrefs({ lastExportScale: scale }).catch(() => undefined);
         if (saved) dispatch({ type: 'show-dialog', dialog: { title: 'SAVED', message: saved } });
@@ -556,11 +589,21 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
               : {})}
             {...(picking ? { onPickOriginal: pickBackground } : {})}
           />
+        ) : scan ? (
+          <ScanResults
+            scan={scan}
+            lastOpened={lastScanned}
+            busy={state.status === 'decoding'}
+            onSelect={(item) => void openScanned(item)}
+            onStop={stopScan}
+            onClose={closeScan}
+          />
         ) : (
           <TitleScreen
             onOpen={() => void open()}
             onPaste={() => void paste()}
             onOpenSet={() => void openSet()}
+            onScan={() => void startScan()}
             busy={state.status === 'decoding'}
           />
         )}

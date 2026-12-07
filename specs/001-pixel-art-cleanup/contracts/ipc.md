@@ -17,23 +17,28 @@ interface PixfectBridge {
    *  Main keeps the token → path map; unknown tokens fail with `not-found`. */
   reloadFile(token: string): Promise<{ fileName: string; bytes: Uint8Array; reloadToken?: string }>;
 
+  /** Folder dialog, then the images of that folder and its subfolders (SCAN DIR), or null if
+   *  cancelled. `name` is relative to the folder; `token` is read with reloadFile. */
+  scanFolder(): Promise<{ folderName: string; files: Array<{ name: string; token: string }> } | null>;
+
   /** Clipboard image as PNG bytes, or null if the clipboard holds no image (FR-001). */
   readClipboardImage(): Promise<Uint8Array | null>;
 
   /** Open a palette file (.hex, .gpl, .png) (FR-009). */
   openPalette(): Promise<{ fileName: string; bytes: Uint8Array } | null>;
 
-  /** Save dialog + write; returns saved path or null if cancelled (FR-018, FR-019). */
-  saveFile(opts: { suggestedName: string; filters: 'png'|'hex'|'gpl'; bytes: Uint8Array }): Promise<string | null>;
+  /** Save dialog + write; returns saved path or null if cancelled (FR-018, FR-019).
+   *  The dialog starts in the folder of the image whose reload token is `nextTo`, if given. */
+  saveFile(opts: { suggestedName: string; filters: 'png'|'hex'|'gpl'; bytes: Uint8Array; nextTo?: string }): Promise<string | null>;
 
   /** Choose a folder and write several files (set export, FR-022). Never overwrites
    *  silently: conflicting names get a numeric suffix. Returns written paths. */
-  saveMany(files: Array<{ name: string; bytes: Uint8Array }>): Promise<string[] | null>;
+  saveMany(files: Array<{ name: string; bytes: Uint8Array }>, nextTo?: string): Promise<string[] | null>;
 
   /**
    * Small local UI preferences (zoom default, last export scale). The same file also holds
    * `lastDirectory` (last folder opened or saved in), used by main as the default folder of
-   * every open/save dialog; it is never returned to or settable by the renderer.
+   * open dialogs, and of save dialogs without `nextTo`; it is never returned to or settable by the renderer.
    */
   getPrefs(): Promise<UiPrefs>;
   setPrefs(p: Partial<UiPrefs>): Promise<void>;
@@ -44,6 +49,6 @@ interface PixfectBridge {
 
 - Main validates every argument (types, sizes ≤ 50 MB, extensions) and rejects with a
   `{ code, message }` error; the renderer shows the message in the arcade dialog style.
-- Paths are never returned to the renderer except as the result of a user-initiated save.
+- Absolute paths are never returned to the renderer except as the result of a user-initiated save.
 - Export file names: `<basename>-pixfect.png`, `<basename>-pixfect-x<N>.png`,
   set export `<basename>-pixfect[-x<N>].png` per member.

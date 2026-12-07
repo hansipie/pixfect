@@ -1,4 +1,4 @@
-/** Empty state mirroring the reference arcade screen: big title, prompt, and OPEN◀ PASTE SET. */
+/** Empty state mirroring the reference arcade screen: big title, prompt, and a vertical menu. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hearts } from '../components/Hearts';
 import { MenuItem } from '../components/MenuItem';
@@ -9,10 +9,11 @@ interface Props {
   onOpen: () => void;
   onPaste: () => void;
   onOpenSet: () => void;
+  onScan: () => void;
   busy: boolean;
 }
 
-export function TitleScreen({ onOpen, onPaste, onOpenSet, busy }: Props) {
+export function TitleScreen({ onOpen, onPaste, onOpenSet, onScan, busy }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const closeAbout = useCallback(() => {
@@ -22,6 +23,14 @@ export function TitleScreen({ onOpen, onPaste, onOpenSet, busy }: Props) {
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[data-menu-item]:not(:disabled)')?.focus();
   }, [busy]);
+
+  // One row per action, so that Up/Down move between them like between any other menu rows.
+  const actions = [
+    { label: 'OPEN', testId: 'menu-open', run: onOpen },
+    { label: 'SCAN DIR', testId: 'menu-scan', run: onScan },
+    { label: 'SET', testId: 'menu-set', run: onOpenSet },
+    { label: 'PASTE', testId: 'menu-paste', run: onPaste },
+  ];
 
   return (
     <div className="title-screen" data-testid="title-screen" ref={ref}>
@@ -36,11 +45,13 @@ export function TitleScreen({ onOpen, onPaste, onOpenSet, busy }: Props) {
       <p className="subtitle">
         {busy ? <span className="blink">LOADING...</span> : 'DROP AN IMAGE TO START'}
       </p>
-      <MenuRow label="start menu" center>
-        <MenuItem label="OPEN" large onActivate={onOpen} disabled={busy} testId="menu-open" />
-        <MenuItem label="PASTE" large onActivate={onPaste} disabled={busy} testId="menu-paste" />
-        <MenuItem label="SET" large onActivate={onOpenSet} disabled={busy} testId="menu-set" />
-      </MenuRow>
+      <div className="title-menu">
+        {actions.map(({ label, testId, run }) => (
+          <MenuRow key={testId} label={label}>
+            <MenuItem label={label} large onActivate={run} disabled={busy} testId={testId} />
+          </MenuRow>
+        ))}
+      </div>
       <div className="title-screen__corner">
         <MenuItem label="ABOUT" onActivate={() => setAboutOpen(true)} testId="menu-about" />
       </div>

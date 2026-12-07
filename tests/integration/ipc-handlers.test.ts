@@ -27,6 +27,7 @@ function deps(overrides: Partial<MainDeps> = {}): MainDeps {
       written.set(p, b);
     }),
     exists: vi.fn(async (p: string) => files.has(p) || written.has(p)),
+    listImages: vi.fn(async () => ['a.png', 'sub/b.jpg']),
     readClipboardPng: vi.fn(() => new Uint8Array([9, 9])),
     prefsPath: '/cfg/prefs.json',
     ...overrides,
@@ -70,6 +71,36 @@ describe('IPC handlers', () => {
     await expect(h.reloadFile(42 as unknown as string)).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+  });
+
+  it('scanFolder lists images by relative name, and their tokens open them', async () => {
+    const h = createHandlers(
+      deps({ showFolderDialog: vi.fn(async () => ({ canceled: false, filePaths: ['/img'] })) }),
+    );
+    const scan = await h.scanFolder();
+    expect(scan?.folderName).toBe('img');
+    expect(scan?.files.map((f) => f.name)).toEqual(['a.png', 'sub/b.jpg']);
+    const token = scan?.files[0]?.token ?? '';
+    expect(token).not.toContain('img/');
+    await expect(h.reloadFile(token)).resolves.toMatchObject({
+      fileName: 'a.png',
+      bytes: new Uint8Array([1, 2, 3]),
+    });
+  });
+
+  it('scanFolder returns null when cancelled and reports an unreadable folder', async () => {
+    const cancelled = createHandlers(
+      deps({ showFolderDialog: vi.fn(async () => ({ canceled: true, filePaths: [] })) }),
+    );
+    expect(await cancelled.scanFolder()).toBeNull();
+    const broken = createHandlers(
+      deps({
+        listImages: vi.fn(async () => {
+          throw new Error('EACCES');
+        }),
+      }),
+    );
+    await expect(broken.scanFolder()).rejects.toMatchObject({ code: 'io' });
   });
 
   it('openImages returns an empty list when cancelled', async () => {
@@ -227,6 +258,27 @@ describe('last opened directory', () => {
     expect(d.showOpenDialog).toHaveBeenLastCalledWith(
       expect.objectContaining({ defaultPath: '/img' }),
     );
+  });
+
+  it('opens save dialogs in the folder of the given image, not the last folder', async () => {
+    const d = deps({ listImages: vi.fn(async () => ['sub/b.jpg']) });
+    const h = createHandlers(d);
+    const scan = await h.scanFolder(); // the last folder is now /out
+    const nextTo = scan?.files[0]?.token ?? '';
+    const bytes = new Uint8Array([1]);
+    const file = { suggestedName: 'b-pixfect.png', filters: 'png' as const, bytes };
+    vi.mocked(d.showSaveDialog).mockResolvedValue({ canceled: false, filePath: '/else/x.png' });
+    for (let i = 0; i < 2; i++) {
+      await h.saveFile({ ...file, nextTo }); // the second time, the last folder is /else
+      expect(d.showSaveDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({ defaultPath: '/out/sub/b-pixfect.png' }),
+      );
+    }
+    await h.saveMany([{ name: 'b.png', bytes }], nextTo);
+    expect(d.showFolderDialog).toHaveBeenLastCalledWith({ defaultPath: '/out/sub' });
+    await expect(h.saveFile({ ...file, nextTo: 42 as unknown as string })).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
   });
 
   it('ignores a malformed remembered folder', async () => {

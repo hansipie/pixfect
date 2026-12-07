@@ -44,8 +44,14 @@ export default defineConfig({
         ],
     coverage: {
       provider: 'v8',
-      include: ['src/core/**/*.ts', 'src/main/**/*.ts', 'src/renderer/**/*.{ts,tsx}'],
+      include: [
+        'src/core/**/*.ts',
+        'src/cli/**/*.ts',
+        'src/main/**/*.ts',
+        'src/renderer/**/*.{ts,tsx}',
+      ],
       exclude: [
+        'src/cli/scan.ts',
         'src/main/index.ts',
         'src/main/window.ts',
         'src/renderer/main.tsx',

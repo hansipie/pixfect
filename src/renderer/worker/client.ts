@@ -1,4 +1,5 @@
 /** Renderer-side worker client: one outstanding job per channel; superseded jobs reject with StaleJobError. */
+import type { ImageAudit } from '../../core/audit';
 import type { RgbaImage } from '../../core/image';
 import type { ProcessingSettings } from '../../core/settings';
 import type { Palette, ResultImage } from '../../core/types';
@@ -60,13 +61,21 @@ export class WorkerClient {
     return this.start((jobId) => ({ type: 'process-set', jobId, sourceIds, settings, palette }));
   }
 
-  private start<T>(build: (jobId: number) => WorkerRequest): Promise<T> {
+  /** Checks an image that is not loaded. Its pixels are moved to the worker, not copied. */
+  audit(image: RgbaImage): Promise<ImageAudit> {
+    return this.start((jobId) => ({ type: 'audit', jobId, image }), [image.data.buffer]);
+  }
+
+  private start<T>(
+    build: (jobId: number) => WorkerRequest,
+    transfer: Transferable[] = [],
+  ): Promise<T> {
     this.pending?.reject(new StaleJobError());
     const jobId = this.nextJobId++;
     const promise = new Promise<T>((resolve, reject) => {
       this.pending = { jobId, resolve: resolve as (v: never) => void, reject };
     });
-    this.worker.postMessage(build(jobId));
+    this.worker.postMessage(build(jobId), transfer);
     return promise;
   }
 

@@ -32,6 +32,8 @@ export interface MainDeps {
   fileSize(path: string): Promise<number>;
   writeFile(path: string, bytes: Uint8Array): Promise<void>;
   exists(path: string): Promise<boolean>;
+  /** Image paths of a directory tree, relative to `dir`. */
+  listImages(dir: string): Promise<string[]>;
   readClipboardPng(): Promise<Uint8Array | null> | Uint8Array | null;
   prefsPath: string;
 }
@@ -178,11 +180,22 @@ export function createHandlers(deps: MainDeps): Handlers {
   /** Paths of opened images, keyed by the opaque token handed to the renderer for reloading. */
   const reloadPaths = new Map<string, string>();
   let nextToken = 0;
-  function withReloadToken(path: string, file: FilePayload): FilePayload {
+  function issueToken(path: string): string {
     nextToken += 1;
     const token = `img-${nextToken}`;
     reloadPaths.set(token, path);
-    return { ...file, reloadToken: token };
+    return token;
+  }
+  const withReloadToken = (path: string, file: FilePayload): FilePayload => ({
+    ...file,
+    reloadToken: issueToken(path),
+  });
+
+  /** Folder of the opened image `token` stands for; the last folder for pasted images. */
+  async function saveDirectory(token: unknown): Promise<string | undefined> {
+    const path =
+      token === undefined ? undefined : reloadPaths.get(requireString(token, 'RELOAD TOKEN'));
+    return (path && dirName(path)) || lastDirectory();
   }
 
   return {
@@ -217,6 +230,24 @@ export function createHandlers(deps: MainDeps): Handlers {
       return { ...(await readChecked(path, IMAGE_EXTENSIONS)), reloadToken: token };
     },
 
+    async scanFolder() {
+      const res = await deps.showFolderDialog(withDefault(await lastDirectory()));
+      const dir = res.filePaths[0];
+      if (res.canceled || !dir) return null;
+      let names: string[];
+      try {
+        names = await deps.listImages(dir);
+      } catch (err) {
+        console.warn('pixfect: could not list folder', err);
+        throw new IpcError('io', 'COULD NOT READ FOLDER');
+      }
+      await rememberDirectory(dir);
+      return {
+        folderName: baseName(dir),
+        files: names.map((name) => ({ name, token: issueToken(joinPath(dir, name)) })),
+      };
+    },
+
     async readClipboardImage() {
       return deps.readClipboardPng();
     },
@@ -240,7 +271,7 @@ export function createHandlers(deps: MainDeps): Handlers {
       if (!SAVE_FILTERS.includes(opts.filters as SaveFilter))
         throw new IpcError('invalid-argument', 'INVALID FILE TYPE');
       const bytes = requireBytes(opts.bytes);
-      const dir = await lastDirectory();
+      const dir = await saveDirectory(opts.nextTo);
       const res = await deps.showSaveDialog({
         defaultPath: dir ? joinPath(dir, name) : name,
         extensions: [opts.filters],
@@ -251,14 +282,14 @@ export function createHandlers(deps: MainDeps): Handlers {
       return res.filePath;
     },
 
-    async saveMany(files) {
+    async saveMany(files, nextTo) {
       if (!Array.isArray(files) || files.length === 0)
         throw new IpcError('invalid-argument', 'NOTHING TO SAVE');
       const prepared = files.map((f) => ({
         name: safeName(requireString(f?.name, 'FILE NAME')),
         bytes: requireBytes(f.bytes),
       }));
-      const res = await deps.showFolderDialog(withDefault(await lastDirectory()));
+      const res = await deps.showFolderDialog(withDefault(await saveDirectory(nextTo)));
       const dir = res.filePaths[0];
       if (res.canceled || !dir) return null;
       await rememberDirectory(dir);

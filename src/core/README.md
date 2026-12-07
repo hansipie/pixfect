@@ -18,4 +18,5 @@ renderer's Web Worker in the app and directly in Node in tests. Public API: `ind
 | `cleanup/` | Binary alpha, background removal, stray pixels | `binarizeAlpha`, `removeBackground`, `removeStrayPixels` |
 | `export/` | Nearest-neighbor upscale and file names | `upscale`, `exportFileName` |
 | `pipeline.ts` | Single-image orchestration with a stage cache | `process` |
+| `audit.ts` | Tells pixel-perfect images from images to repair | `auditImage` |
 | `set.ts` | Image sets sharing a cell size and a palette | `processSet` |

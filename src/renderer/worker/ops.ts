@@ -1,4 +1,5 @@
 /** Binds the worker to the core pipeline, keeping stage caches per loaded source. */
+import { auditImage } from '../../core/audit';
 import { emptyCache, process, type StageCache } from '../../core/pipeline';
 import { processSet } from '../../core/set';
 import type { PixelGrid } from '../../core/types';
@@ -21,6 +22,7 @@ export const workerOps: WorkerOps = {
       { palette, gridCache: setGrids },
     );
   },
+  audit: auditImage,
   release(id) {
     caches.delete(id);
     setGrids.delete(id);

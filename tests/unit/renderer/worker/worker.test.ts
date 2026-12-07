@@ -11,7 +11,7 @@ describe('worker handler', () => {
   it('processes only the latest pending job for a source', async () => {
     const post = vi.fn<(r: WorkerResponse) => void>();
     const run = vi.fn(async (_src, _settings, _palette, jobId: number) => ({ jobId }) as never);
-    const handle = createWorkerHandler(post, { process: run, processSet: vi.fn() });
+    const handle = createWorkerHandler(post, { process: run, processSet: vi.fn(), audit: vi.fn() });
     handle({ type: 'load', sourceId: 's', image: createImage(2, 2) });
     handle({
       type: 'process',
@@ -40,6 +40,7 @@ describe('worker handler', () => {
         throw new Error('BOOM');
       }),
       processSet: vi.fn(),
+      audit: vi.fn(),
     });
     handle({
       type: 'process',
@@ -61,6 +62,19 @@ describe('worker handler', () => {
     await flush();
     await flush();
     expect(post).toHaveBeenLastCalledWith({ type: 'error', jobId: 2, message: 'BOOM' });
+  });
+
+  it('audits an image without loading it', async () => {
+    const post = vi.fn<(r: WorkerResponse) => void>();
+    const result = { status: 'ok' as const, issues: [] };
+    const audit = vi.fn(() => result);
+    const handle = createWorkerHandler(post, { process: vi.fn(), processSet: vi.fn(), audit });
+    const image = createImage(2, 2);
+    handle({ type: 'audit', jobId: 1, image });
+    await flush();
+    await flush();
+    expect(audit).toHaveBeenCalledWith(image);
+    expect(post).toHaveBeenCalledWith({ type: 'audit-result', jobId: 1, result });
   });
 });
 

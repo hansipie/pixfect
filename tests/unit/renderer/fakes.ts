@@ -17,6 +17,7 @@ export function fakeBridge(overrides: Partial<PixfectBridge> = {}): PixfectBridg
       bytes: PNG_BYTES,
       reloadToken: token,
     })),
+    scanFolder: vi.fn(async () => null),
     readClipboardImage: vi.fn(async () => PNG_BYTES),
     openPalette: vi.fn(async () => null),
     saveFile: vi.fn(async () => '/out/knight-pixfect.png'),

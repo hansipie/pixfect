@@ -16,6 +16,19 @@ export interface FilePayload {
   reloadToken?: string;
 }
 
+/** An image found by scanFolder. */
+export interface ScannedFile {
+  /** Path relative to the chosen folder, for display only. */
+  name: string;
+  /** Opaque handle to read the file with reloadFile. */
+  token: string;
+}
+
+export interface FolderListing {
+  folderName: string;
+  files: ScannedFile[];
+}
+
 export interface UiPrefs {
   defaultZoom: 'fit' | number;
   lastExportScale: number;
@@ -47,14 +60,22 @@ export interface PixfectBridge {
   readDroppedFile(path: string): Promise<FilePayload>;
   /** Reads again, from disk, the image a previous open/drop returned `token` for. */
   reloadFile(token: string): Promise<FilePayload>;
+  /** Asks for a folder and lists its images, subfolders included; null if cancelled. */
+  scanFolder(): Promise<FolderListing | null>;
   readClipboardImage(): Promise<Uint8Array | null>;
   openPalette(): Promise<FilePayload | null>;
   saveFile(opts: {
     suggestedName: string;
     filters: SaveFilter;
     bytes: Uint8Array;
+    /** Reload token of an opened image: the dialog starts in its folder. */
+    nextTo?: string | undefined;
   }): Promise<string | null>;
-  saveMany(files: Array<{ name: string; bytes: Uint8Array }>): Promise<string[] | null>;
+  /** `nextTo`: same as in saveFile. */
+  saveMany(
+    files: Array<{ name: string; bytes: Uint8Array }>,
+    nextTo?: string,
+  ): Promise<string[] | null>;
   getPrefs(): Promise<UiPrefs>;
   setPrefs(p: Partial<UiPrefs>): Promise<void>;
   /** Resolves the file-system path of a dropped File (Electron webUtils). */

@@ -1,4 +1,5 @@
 /** Worker-side message handling: keeps decoded sources and runs only the newest job (stale ones are dropped). */
+import type { ImageAudit } from '../../core/audit';
 import type { RgbaImage } from '../../core/image';
 import type { ProcessingSettings } from '../../core/settings';
 import type { Palette, ResultImage } from '../../core/types';
@@ -22,11 +23,12 @@ export interface WorkerOps {
     palette: Palette | null,
     jobId: number,
   ): Promise<SetResultPayload> | SetResultPayload;
+  audit(image: RgbaImage): ImageAudit;
   /** Frees caches kept for a source when it is unloaded. */
   release?(sourceId: string): void;
 }
 
-type Job = Extract<WorkerRequest, { type: 'process' | 'process-set' }>;
+type Job = Extract<WorkerRequest, { type: 'process' | 'process-set' | 'audit' }>;
 
 function message(err: unknown): string {
   return err instanceof Error ? err.message : 'UNEXPECTED ERROR';
@@ -41,6 +43,8 @@ export function createWorkerHandler(
   let running = false;
 
   async function runJob(job: Job): Promise<WorkerResponse> {
+    if (job.type === 'audit')
+      return { type: 'audit-result', jobId: job.jobId, result: ops.audit(job.image) };
     if (job.type === 'process') {
       const src = sources.get(job.sourceId);
       if (!src) return { type: 'error', jobId: job.jobId, message: 'IMAGE NOT LOADED' };

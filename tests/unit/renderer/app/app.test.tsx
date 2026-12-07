@@ -20,6 +20,16 @@ describe('App (US1 flow)', () => {
     expect(screen.getByTestId('title-screen')).toBeInTheDocument();
   });
 
+  it('moves through the vertical title menu with Up and Down', () => {
+    render(<App bridge={fakeBridge()} worker={fakeWorker()} codec={fakeCodec()} />);
+    for (const id of ['menu-scan', 'menu-set', 'menu-paste', 'menu-about']) {
+      fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' });
+      expect(screen.getByTestId(id)).toHaveFocus();
+    }
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp' });
+    expect(screen.getByTestId('menu-paste')).toHaveFocus();
+  });
+
   it('opens an image, processes it and shows the workspace', async () => {
     const worker = fakeWorker();
     render(<App bridge={fakeBridge()} worker={worker} codec={fakeCodec()} />);

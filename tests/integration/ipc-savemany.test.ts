@@ -13,6 +13,7 @@ function deps(existing: string[]): { d: MainDeps; written: Map<string, Uint8Arra
       written.set(p, b);
     }),
     exists: vi.fn(async (p: string) => existing.includes(p) || written.has(p)),
+    listImages: vi.fn(async () => []),
     readClipboardPng: vi.fn(() => null),
     prefsPath: '/cfg/prefs.json',
   };
