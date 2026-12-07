@@ -14,7 +14,14 @@ let server: ChildProcess | undefined;
 let url = '';
 
 test.beforeAll(async () => {
-  server = spawn('npx', ['electron-vite', 'dev', '--rendererOnly'], { cwd: ROOT, detached: true });
+  // electron-vite also starts its own Electron and stops the server when that one exits. CI runners
+  // may forbid the Chromium sandbox, so it is disabled here, as Playwright does for the tested app.
+  server = spawn('npx', ['electron-vite', 'dev', '--rendererOnly', '--noSandbox'], {
+    cwd: ROOT,
+    detached: true,
+    env: { ...process.env, PIXFECT_E2E: '1' },
+  });
+  server.stderr?.pipe(process.stderr); // the only trace of why the server stopped, if it does
   url = await new Promise<string>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('dev server did not start')), 60_000);
     server?.stdout?.on('data', (chunk: Buffer) => {
@@ -28,7 +35,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => {
-  if (server?.pid) process.kill(-server.pid);
+  // A server that already stopped has no process group left to kill.
+  if (server?.pid && server.exitCode === null) process.kill(-server.pid);
 });
 
 test('the app renders when served by the Vite dev server', async () => {
