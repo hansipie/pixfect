@@ -92,7 +92,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
   /** Ids currently loaded in the worker, so replacing an image or set frees them. */
   const loadedIds = useRef(new Set<string>());
   /** Handle (from main) of each loaded image read from disk, by image id: RELOAD, export folder. */
-  const reloadTokens = useRef(new Map<string, string>());
+  const [reloadTokens, setReloadTokens] = useState<ReadonlyMap<string, string>>(new Map());
   const openSetRef = useRef<() => Promise<void>>(async () => undefined);
   const activeIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -141,7 +141,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
   const unloadAll = useCallback(() => {
     for (const id of loadedIds.current) worker.unload(id);
     loadedIds.current.clear();
-    reloadTokens.current.clear();
+    setReloadTokens(new Map());
     setDispatch({ type: 'set-clear' });
   }, [worker]);
 
@@ -162,7 +162,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
       try {
         const loaded = await loadImageFile(payload, codec);
         adoptSingle(loaded);
-        if (payload.reloadToken) reloadTokens.current.set(loaded.id, payload.reloadToken);
+        if (payload.reloadToken) setReloadTokens(new Map([[loaded.id, payload.reloadToken]]));
       } catch (err) {
         showError(err);
       }
@@ -211,7 +211,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         setDispatch({ type: 'set-loaded', members });
         dispatch({ type: 'load-ok', source: lead });
       }
-      for (const [id, token] of tokens) reloadTokens.current.set(id, token);
+      setReloadTokens(tokens);
       if (skipped.length > 0) {
         dispatch({
           type: 'show-dialog',
@@ -360,10 +360,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
             };
           }),
         );
-        const saved = await bridge.saveMany(
-          files,
-          reloadTokens.current.get(set.members[0]?.id ?? ''),
-        );
+        const saved = await bridge.saveMany(files, reloadTokens.get(set.members[0]?.id ?? ''));
         if (saved)
           dispatch({
             type: 'show-dialog',
@@ -376,7 +373,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         });
       }
     },
-    [bridge, codec, set.members, set.results],
+    [bridge, codec, reloadTokens, set.members, set.results],
   );
 
   const updateSettings = useCallback(
@@ -415,7 +412,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
           suggestedName: `${stripExtension(source.fileName)}-palette.${format}`,
           filters: format,
           bytes,
-          nextTo: reloadTokens.current.get(source.id),
+          nextTo: reloadTokens.get(source.id),
         });
         if (saved) dispatch({ type: 'show-dialog', dialog: { title: 'SAVED', message: saved } });
       } catch (err) {
@@ -425,7 +422,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         });
       }
     },
-    [bridge, codec, source, state.result],
+    [bridge, codec, reloadTokens, source, state.result],
   );
 
   const editSwatch = useCallback(
@@ -458,7 +455,7 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
           suggestedName: exportFileName(source.fileName, scale),
           filters: 'png',
           bytes,
-          nextTo: reloadTokens.current.get(source.id),
+          nextTo: reloadTokens.get(source.id),
         });
         if (scale > 1) void bridge.setPrefs({ lastExportScale: scale }).catch(() => undefined);
         if (saved) dispatch({ type: 'show-dialog', dialog: { title: 'SAVED', message: saved } });
@@ -469,13 +466,13 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
         });
       }
     },
-    [bridge, codec, source, state.result],
+    [bridge, codec, reloadTokens, source, state.result],
   );
 
   /** Reads the current image again from disk (e.g. after editing it elsewhere), keeping settings. */
   const reloadImage = useCallback(async () => {
     const old = source;
-    const token = old ? reloadTokens.current.get(old.id) : undefined;
+    const token = old ? reloadTokens.get(old.id) : undefined;
     if (!old || !token) return;
     dispatch({ type: 'load-start' });
     try {
@@ -483,17 +480,16 @@ export function App({ bridge, worker, codec = DEFAULT_CODEC }: AppProps) {
       const loaded = await loadImageFile(payload, codec);
       worker.unload(old.id);
       loadedIds.current.delete(old.id);
-      reloadTokens.current.delete(old.id);
       worker.load(loaded.id, loaded.pixels);
       loadedIds.current.add(loaded.id);
-      reloadTokens.current.set(loaded.id, token);
+      setReloadTokens(new Map([[loaded.id, token]]));
       setPicking(false);
       dispatch({ type: 'reload-ok', source: loaded });
     } catch (err) {
       showError(err);
     }
-  }, [bridge, codec, showError, source, worker]);
-  const canReload = !inSet && !!source && reloadTokens.current.has(source.id);
+  }, [bridge, codec, reloadTokens, showError, source, worker]);
+  const canReload = !inSet && !!source && reloadTokens.has(source.id);
 
   const closeImage = useCallback(() => {
     setPicking(false);

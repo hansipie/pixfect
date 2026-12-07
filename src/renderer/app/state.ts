@@ -62,7 +62,13 @@ export function reducer(state: AppState, action: Action): AppState {
         autoGrid: null,
       };
     case 'reload-ok':
-      return { ...state, status: 'processing', source: action.source, result: null, autoGrid: null };
+      return {
+        ...state,
+        status: 'processing',
+        source: action.source,
+        result: null,
+        autoGrid: null,
+      };
     case 'load-fail': {
       const dialog: DialogSpec = { title: action.title, message: action.message };
       if (action.action) dialog.action = action.action;
