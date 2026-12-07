@@ -2,7 +2,7 @@
  * Visual regression snapshots of the three screens (contracts/ui-design.md › Testability).
  * The window is shown inactive for these tests only (hidden windows return stale frames), and
  * screenshots are compared with committed baselines (≤ 2% of pixels may differ).
- * Set PIXFECT_UPDATE_SNAPSHOTS=1 to refresh the baselines.
+ * Set PIXFECT_UPDATE_SNAPSHOTS=1 to refresh the baselines (and the title screenshot in docs/).
  */
 import { expect, test } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,16 +50,19 @@ function diffRatio(a: PNG, b: PNG): number {
 
 async function matchSnapshot(name: string, docsCopy?: string): Promise<void> {
   const shot = await capture();
-  if (docsCopy) writeFileSync(join(ROOT, 'docs', docsCopy), shot);
   mkdirSync(BASELINES, { recursive: true });
   const path = join(BASELINES, name);
   if (process.env['PIXFECT_UPDATE_SNAPSHOTS'] === '1' || !existsSync(path)) {
     writeFileSync(path, shot);
+    if (docsCopy) writeFileSync(join(ROOT, 'docs', docsCopy), shot);
     test.info().annotations.push({ type: 'snapshot', description: `wrote baseline ${name}` });
     return;
   }
   const ratio = diffRatio(PNG.sync.read(shot), PNG.sync.read(readFileSync(path)));
-  if (ratio > MAX_DIFF_RATIO) writeFileSync(join(test.info().outputDir, `actual-${name}`), shot);
+  if (ratio > MAX_DIFF_RATIO) {
+    mkdirSync(test.info().outputDir, { recursive: true });
+    writeFileSync(join(test.info().outputDir, `actual-${name}`), shot);
+  }
   expect(ratio).toBeLessThanOrEqual(MAX_DIFF_RATIO);
 }
 
@@ -73,7 +76,8 @@ test('workspace', async () => {
   await openSample(l, 'ai-knight.png');
   await waitForResult(l.page);
   await waitIdle(l.page);
-  await matchSnapshot('workspace.png', 'screenshot-workspace.png');
+  // No docs copy: docs/screenshot-workspace.png is a hand-made capture of a real sprite.
+  await matchSnapshot('workspace.png');
 });
 
 test('dialog', async () => {

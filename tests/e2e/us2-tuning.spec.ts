@@ -151,11 +151,14 @@ test('imports a GIMP palette and saves the palette as .hex', async () => {
   expect(hex.sort()).toEqual(['141428', 'f0dcb4']);
 });
 
-test('grid overlay can be shown on the original', async () => {
+test('grid overlay can be shown on both panes', async () => {
   await openSample(l, 'ai-knight.png');
   await waitForResult(l.page);
   await expect(l.page.getByTestId('grid-overlay')).toHaveCount(0);
   await l.page.getByTestId('grid-toggle').click();
-  await expect(l.page.getByTestId('grid-overlay')).toBeVisible();
-  expect(await l.page.getByTestId('grid-overlay').locator('line').count()).toBeGreaterThan(60);
+  for (const pane of ['canvas-original', 'canvas-result']) {
+    const overlay = l.page.getByTestId(pane).getByTestId('grid-overlay');
+    await expect(overlay).toBeVisible();
+    expect(await overlay.locator('line').count()).toBeGreaterThan(60);
+  }
 });
